@@ -3,6 +3,7 @@ from sys import exit
 import pygame
 
 from core.entity import Entity
+from core.tag_system import TagSystem
 
 # 'config': Should be placed in a config file instead of directly in the code
 # 'config-c': Should be placed in a config file instead of directly in the code, but still settable by code
@@ -42,6 +43,8 @@ class Application:
         self.pressed_mouse_buttons: tuple[bool, bool, bool] = (False,) * 3  # type: ignore[assignment]
         self.just_pressed_mouse_buttons: tuple[bool, bool, bool, bool, bool] = (False,) * 5  # type: ignore[assignment]
         self.just_released_mouse_buttons: tuple[bool, bool, bool, bool, bool] = (False,) * 5  # type: ignore[assignment]
+
+        self.tag_system = TagSystem()
 
     def set_scene(self, scene: list[Entity]) -> None:
         self._next_scene = scene

@@ -16,7 +16,8 @@ class Entity:
 			position: pygame.Vector2 | None = None,
 			parent: Entity | None = None,
 			children: list[Entity] | None = None,
-			surface: pygame.Surface | None = None
+			surface: pygame.Surface | None = None,
+			tags: set[str] | None = None,
 		) -> None:
 		self.id = IDManager.get_next_id()
 
@@ -31,6 +32,8 @@ class Entity:
 		if children:
 			for child in children:
 				self.add_child(child)
+
+		self._tags = tags if tags is not None else set()
 
 		self._initialized = False
 		self.app: Application
@@ -114,3 +117,31 @@ class Entity:
 
 	def destroy(self) -> None:
 		self.app.remove_entity(self)
+
+	@property
+	def tags(self) -> set[str]:
+		return self._tags.copy()
+	@tags.setter
+	def tags(self, tags: set[str]) -> None:
+		self._tags = tags
+
+		self._update_tags()
+
+	def add_tag(self, tag: str) -> None:
+		if tag in self._tags:
+			raise ValueError("Tag was already added")
+
+		self._tags.add(tag)
+		self.app.tag_system.add_entity_to_tag(tag, self)
+
+	def remove_tag(self, tag: str) -> None:
+		if not tag in self.tags:
+			raise ValueError("Tag not found")
+		
+		self._tags.remove(tag)
+		self.app.tag_system.remove_entity_from_tag(tag, self)
+
+	def _update_tags(self) -> None:
+		self.app.tag_system.remove_entity(self)
+		for tag in self._tags:
+			self.app.tag_system.add_entity_to_tag(tag, self)
