@@ -1,0 +1,2 @@
+cd tests/unit
+pytest

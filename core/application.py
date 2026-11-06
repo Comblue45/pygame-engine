@@ -47,6 +47,8 @@ class Application:
         self.layer_system = LayerSystem()
         self.asset_manager = AssetManager()
 
+        self.camera_offset: pygame.Vector2 = pygame.Vector2()
+
     def set_scene(self, scene: list[Entity]) -> None:
         self._next_scene = scene
 
@@ -54,6 +56,7 @@ class Application:
         for entity in self._current_scene:
             entity.setup(self)
         for entity in self._current_scene.copy():
+            entity.internal_ready()
             entity.ready()
 
     def start(self) -> None:

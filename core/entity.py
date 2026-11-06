@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from collections.abc import Callable
+
 import pygame
 
 from core.id_manager import IDManager
@@ -39,6 +41,8 @@ class Entity:
 
 		self._initialized = False
 		self.app: Application
+
+		self._on_ready: list[Callable] = []
 
 	def set_parent(self, parent: Entity | None) -> None:
 		if parent is self.parent:
@@ -96,13 +100,20 @@ class Entity:
 		else:
 			self.position = world_position - self.parent.world_position
 
-	# Currently screen_position == world_position (there is no camera system yet)
 	@property
 	def screen_position(self) -> pygame.Vector2:
-		return self.world_position
+		if self._initialized:
+			return self.world_position - self.app.camera_offset
+		else:
+			print(f"Warning (Entity:{[self.id]}|[NAME ATTRIBUTE]): The screen position of an entity before intialization might be invalid")
+			return self.world_position
 	@screen_position.setter
 	def screen_position(self, screen_position: pygame.Vector2) -> None:
-		self.world_position = screen_position
+		if self._initialized:
+			self.world_position = screen_position + self.app.camera_offset
+		else:
+			print(f"Warning (Entity:{[self.id]}|[NAME ATTRIBUTE]): The screen position of an entity before intialization might be invalid")
+			self.world_position = screen_position
 
 	def setup(self, application: Application) -> None:
 		if self._initialized:
@@ -113,6 +124,10 @@ class Entity:
 
 		self.app.layer_system.add_entity(self, self._layer)
 		self._update_tags()
+
+	def internal_ready(self) -> None:
+		for callable in self._on_ready:
+			callable()
 
 	def ready(self) -> None:
 		pass
