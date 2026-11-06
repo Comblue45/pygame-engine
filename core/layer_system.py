@@ -36,6 +36,8 @@ class LayerSystem:
         self.remove_entity(entity)
         self.add_entity(entity, layer)
 
+        entity._layer = layer
+
     def remove_entity(self, entity: Entity) -> None:
         layer = entity._layer
 

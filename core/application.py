@@ -5,6 +5,7 @@ import pygame
 from core.entity import Entity
 from core.tag_system import TagSystem
 from core.layer_system import LayerSystem
+from core.asset_manager import AssetManager
 
 class Application:
 
@@ -44,6 +45,7 @@ class Application:
 
         self.tag_system = TagSystem()
         self.layer_system = LayerSystem()
+        self.asset_manager = AssetManager()
 
     def set_scene(self, scene: list[Entity]) -> None:
         self._next_scene = scene
