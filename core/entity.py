@@ -43,6 +43,7 @@ class Entity:
 		self.app: Application
 
 		self._on_ready: list[Callable] = []
+		self._event_map: dict[str, Callable] = {}
 
 	def set_parent(self, parent: Entity | None) -> None:
 		if parent is self.parent:
@@ -125,6 +126,8 @@ class Entity:
 		self.app.layer_system.add_entity(self, self._layer)
 		self._update_tags()
 
+		self.app.event_system.add_entity(self)
+
 	def internal_ready(self) -> None:
 		for callable in self._on_ready:
 			callable()
@@ -189,3 +192,36 @@ class Entity:
 			self.app.layer_system.set_entity_layer(layer, self)
 		
 		self._layer = layer
+
+	def add_callback(self, event: str, callback: Callable) -> None:
+		if event in self._event_map:
+			raise ValueError("Callback already added")
+		
+		self._event_map[event] = callback
+
+		if self._initialized:
+			self.app.event_system.update_entity(self, list(self._event_map.keys()))
+
+	def overwrite_callback(self, event: str, callback: Callable) -> None:
+		if not event in self._event_map:
+			raise ValueError("Callback not found")
+		
+		self._event_map[event] = callback
+
+		if self._initialized:
+			self.app.event_system.update_entity(self, list(self._event_map.keys()))
+
+	def remove_callback(self, event: str) -> None:
+		if not event in self._event_map:
+			raise ValueError("Callback not found")
+		
+		del self._event_map[event]
+
+		if self._initialized:
+			self.app.event_system.update_entity(self, list(self._event_map.keys()))
+
+	def remove_all_callbacks(self) -> None:
+		self._event_map.clear()
+
+		if self._initialized:
+			self.app.event_system.update_entity(self, [])

@@ -1,10 +1,11 @@
-from sys import exit
+from typing import Any
 
 import pygame
 
 from core.entity import Entity
 from core.tag_system import TagSystem
 from core.layer_system import LayerSystem
+from core.event_system import EventSystem
 from core.asset_manager import AssetManager
 
 class Application:
@@ -45,6 +46,7 @@ class Application:
 
         self.tag_system = TagSystem()
         self.layer_system = LayerSystem()
+        self.event_system = EventSystem()
         self.asset_manager = AssetManager()
 
         self.camera_offset: pygame.Vector2 = pygame.Vector2()
@@ -132,6 +134,7 @@ class Application:
                 self._current_scene.remove(entity)
                 self.tag_system.remove_entity(entity)
                 self.layer_system.remove_entity(entity)
+                entity.remove_all_callbacks()
 
         self._entities_to_remove.clear()
 
@@ -147,6 +150,15 @@ class Application:
 
     def quit_application(self) -> None:
         self._running = False
+
+    def add_event(self, event: str, entities: list[Entity] | None = None) -> None:
+        self.event_system.add_event(event, entities)
+
+    def trigger_event(self, event: str, event_data: Any) -> None:
+        self.event_system.trigger_event(event, event_data)
+
+    def remove_event(self, event: str) -> None:
+        self.event_system.remove_event(event)
 
 if __name__ == "__main__":
     test_surface = pygame.Surface((100, 100))

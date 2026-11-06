@@ -1,4 +1,3 @@
 # Unfinished Features
-# - Camera
-# - Event System
+# - Collision Detection (AABB, Circle) and resolution
 # - GUI System
