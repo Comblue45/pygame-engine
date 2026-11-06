@@ -20,13 +20,18 @@ class Entity:
 			children: list[Entity] | None = None,
 			surface: pygame.Surface | None = None,
 			tags: set[str] | None = None,
-			layer: int = 0
+			layer: int = 0,
+			box: tuple[int, int] = (0, 0),
+			shape_offset: pygame.Vector2 | None = None
 		) -> None:
 		self.id = IDManager.get_next_id()
 
 		self.position = position.copy() if position is not None else pygame.Vector2(0,0)
 
 		self.surface = surface
+
+		self.box = box
+		self.shape_offset = shape_offset.copy() if shape_offset is not None else pygame.Vector2(0,0)
 
 		self.parent = None
 		self.children: list[Entity] = []
@@ -85,7 +90,7 @@ class Entity:
 	def clear_hirachy(self) -> None:
 		self.set_parent(None)
 
-		for child in self.children:
+		for child in self.children.copy():
 			self.remove_child(child)
 
 	@property
@@ -225,3 +230,31 @@ class Entity:
 
 		if self._initialized:
 			self.app.event_system.update_entity(self, [])
+
+	def collide(self, other_entity: Entity) -> bool:
+		return self._aabb_vs_aabb(self.collision_position, self.box, other_entity.collision_position, other_entity.box)
+
+	def collide_point(self, point: pygame.Vector2) -> bool:
+		return self._point_vs_aabb(point, self.collision_position, self.box)
+
+	@property
+	def collision_position(self) -> pygame.Vector2:
+		return self.world_position + self.shape_offset
+
+	def _aabb_vs_aabb(self, a_pos: pygame.Vector2, a_size: tuple[int, int], b_pos: pygame.Vector2, b_size: tuple[int, int]) -> bool:
+		WIDTH = 0
+		HEIGHT = 1
+		return (
+        	a_pos.x < b_pos.x + b_size[WIDTH] and
+        	a_pos.x + a_size[WIDTH] > b_pos.x and
+        	a_pos.y < b_pos.y + b_size[HEIGHT] and
+        	a_pos.y + a_size[HEIGHT] > b_pos.y
+    	)
+
+	def _point_vs_aabb(self, point: pygame.Vector2, pos: pygame.Vector2, size: tuple[int, int]):
+		WIDTH = 0
+		HEIGHT = 1
+		return (
+        	pos.x <= point.x <= pos.x + size[WIDTH] and
+        	pos.y <= point.y <= pos.y + size[HEIGHT]
+    	)

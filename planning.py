@@ -1,3 +1,4 @@
 # Unfinished Features
-# - Collision Detection (AABB, Circle) and resolution
+# - collision resolution
 # - GUI System
+# - basic sprite animation system

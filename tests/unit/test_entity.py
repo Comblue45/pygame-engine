@@ -18,6 +18,9 @@ def entity() -> Entity:
 def mock_app() -> Mock:
 	app = Mock()
 	app.tag_system = Mock()
+	app.layer_system = Mock()
+	app.event_system = Mock()
+	app.camera_offset = pygame.Vector2(0, 0)
 	return app
 
 
@@ -32,21 +35,37 @@ def test_initialization_defaults() -> None:
 	assert entity.parent is None
 	assert entity.children == []
 	assert entity.surface is None
+	assert entity.box == (0, 0)
+	assert entity.shape_offset == pygame.Vector2(0, 0)
 	assert entity.tags == set()
+	assert entity.layer == 0
 	assert entity._initialized is False
+	assert entity._on_ready == []
+	assert entity._event_map == {}
 
 
 def test_initialization_with_values() -> None:
 	position = pygame.Vector2(10, 20)
 	surface = pygame.Surface((100, 100))
 	tags = {"player", "enemy"}
+	shape_offset = pygame.Vector2(5, 8)
 
-	entity = Entity(position=position, surface=surface, tags=tags)
+	entity = Entity(
+		position=position,
+		surface=surface,
+		tags=tags,
+		layer=2,
+		box=(32, 48),
+		shape_offset=shape_offset
+	)
 
 	assert entity.position == position
 	assert entity.position is not position
 	assert entity.surface is surface
 	assert entity.tags == tags
+	assert entity.layer == 2
+	assert entity.box == (32, 48)
+	assert entity.shape_offset == shape_offset
 
 
 def test_initialization_copies_position() -> None:
@@ -217,6 +236,18 @@ def test_remove_nonexistent_child_raises() -> None:
 		parent.remove_child(child)
 
 
+def test_clear_hirachy() -> None:
+	parent = Entity()
+	child1 = Entity(parent=parent)
+	child2 = Entity(parent=parent)
+
+	parent.clear_hirachy()
+
+	assert parent.children == []
+	assert child1.parent is None
+	assert child2.parent is None
+
+
 # ---------------------------------------------------------------------------
 # World position
 # ---------------------------------------------------------------------------
@@ -308,10 +339,12 @@ def test_setup(mock_app: Mock) -> None:
 
 	assert entity._initialized is True
 	assert entity.app is mock_app
+	mock_app.layer_system.add_entity.assert_called_once_with(entity, 0)
 	mock_app.tag_system.remove_entity.assert_called_once_with(entity)
 	mock_app.tag_system.add_entity_to_tag.assert_called_once_with(
 		"player", entity
 	)
+	mock_app.event_system.add_entity.assert_called_once_with(entity)
 
 
 def test_setup_only_initializes_once(mock_app: Mock) -> None:
@@ -321,7 +354,9 @@ def test_setup_only_initializes_once(mock_app: Mock) -> None:
 	entity.setup(Mock())
 
 	assert entity.app is mock_app
+	mock_app.layer_system.add_entity.assert_called_once()
 	mock_app.tag_system.remove_entity.assert_called_once_with(entity)
+	mock_app.event_system.add_entity.assert_called_once_with(entity)
 
 
 def test_setup_without_tags(mock_app: Mock) -> None:
@@ -332,6 +367,7 @@ def test_setup_without_tags(mock_app: Mock) -> None:
 	assert entity._initialized is True
 	mock_app.tag_system.remove_entity.assert_called_once_with(entity)
 	mock_app.tag_system.add_entity_to_tag.assert_not_called()
+	mock_app.event_system.add_entity.assert_called_once_with(entity)
 
 
 def test_ready() -> None:
@@ -457,3 +493,165 @@ def test_remove_nonexistent_tag_raises() -> None:
 
 	with pytest.raises(ValueError, match="Tag not found"):
 		entity.remove_tag("player")
+
+
+# ---------------------------------------------------------------------------
+# Callbacks
+# ---------------------------------------------------------------------------
+
+def test_add_callback_before_setup() -> None:
+	entity = Entity()
+	callback = Mock()
+
+	entity.add_callback("collision", callback)
+
+	assert entity._event_map["collision"] is callback
+
+
+def test_add_callback_after_setup(mock_app: Mock) -> None:
+	entity = Entity()
+	entity.setup(mock_app)
+
+	callback = Mock()
+	entity.add_callback("collision", callback)
+
+	assert entity._event_map["collision"] is callback
+	mock_app.event_system.update_entity.assert_called_once_with(
+		entity, ["collision"]
+	)
+
+
+def test_overwrite_callback() -> None:
+	entity = Entity()
+	callback1 = Mock()
+	callback2 = Mock()
+
+	entity.add_callback("collision", callback1)
+	entity.overwrite_callback("collision", callback2)
+
+	assert entity._event_map["collision"] is callback2
+
+
+def test_remove_callback() -> None:
+	entity = Entity()
+	callback = Mock()
+
+	entity.add_callback("collision", callback)
+	entity.remove_callback("collision")
+
+	assert "collision" not in entity._event_map
+
+
+def test_remove_all_callbacks() -> None:
+	entity = Entity()
+
+	entity.add_callback("collision", Mock())
+	entity.add_callback("damage", Mock())
+
+	entity.remove_all_callbacks()
+
+	assert entity._event_map == {}
+
+
+def test_remove_all_callbacks_after_setup(mock_app: Mock) -> None:
+	entity = Entity()
+	entity.setup(mock_app)
+
+	entity.add_callback("collision", Mock())
+	mock_app.event_system.reset_mock()
+
+	entity.remove_all_callbacks()
+
+	assert entity._event_map == {}
+	mock_app.event_system.update_entity.assert_called_once_with(entity, [])
+
+
+# ---------------------------------------------------------------------------
+# Collision
+# ---------------------------------------------------------------------------
+
+def test_collision_position_without_offset() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20))
+
+	assert entity.collision_position == pygame.Vector2(10, 20)
+
+
+def test_collision_position_with_offset() -> None:
+	entity = Entity(
+		position=pygame.Vector2(10, 20),
+		shape_offset=pygame.Vector2(5, 8)
+	)
+
+	assert entity.collision_position == pygame.Vector2(15, 28)
+
+
+def test_collision_position_with_parent() -> None:
+	parent = Entity(position=pygame.Vector2(10, 20))
+	child = Entity(
+		position=pygame.Vector2(5, 8),
+		parent=parent,
+		shape_offset=pygame.Vector2(2, 3)
+	)
+
+	assert child.collision_position == pygame.Vector2(17, 31)
+
+
+def test_collide_overlapping_entities() -> None:
+	entity1 = Entity(position=pygame.Vector2(0, 0), box=(10, 10))
+	entity2 = Entity(position=pygame.Vector2(5, 5), box=(10, 10))
+
+	assert entity1.collide(entity2) is True
+
+
+def test_collide_separated_entities() -> None:
+	entity1 = Entity(position=pygame.Vector2(0, 0), box=(10, 10))
+	entity2 = Entity(position=pygame.Vector2(20, 20), box=(10, 10))
+
+	assert entity1.collide(entity2) is False
+
+
+def test_collide_touching_edges() -> None:
+	entity1 = Entity(position=pygame.Vector2(0, 0), box=(10, 10))
+	entity2 = Entity(position=pygame.Vector2(10, 0), box=(10, 10))
+
+	assert entity1.collide(entity2) is False
+
+
+def test_collide_with_shape_offset() -> None:
+	entity1 = Entity(
+		position=pygame.Vector2(0, 0),
+		box=(10, 10),
+		shape_offset=pygame.Vector2(10, 0)
+	)
+	entity2 = Entity(position=pygame.Vector2(15, 0), box=(10, 10))
+
+	assert entity1.collide(entity2) is True
+
+
+def test_collide_point_inside() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(30, 40))
+
+	assert entity.collide_point(pygame.Vector2(20, 30)) is True
+
+
+def test_collide_point_outside() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(30, 40))
+
+	assert entity.collide_point(pygame.Vector2(50, 70)) is False
+
+
+def test_collide_point_on_boundary() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(30, 40))
+
+	assert entity.collide_point(pygame.Vector2(40, 60)) is True
+
+
+def test_collide_point_with_shape_offset() -> None:
+	entity = Entity(
+		position=pygame.Vector2(10, 20),
+		box=(10, 10),
+		shape_offset=pygame.Vector2(5, 5)
+	)
+
+	assert entity.collide_point(pygame.Vector2(16, 26)) is True
+	assert entity.collide_point(pygame.Vector2(11, 21)) is False
