@@ -18,6 +18,7 @@ class Entity:
 			children: list[Entity] | None = None,
 			surface: pygame.Surface | None = None,
 			tags: set[str] | None = None,
+			layer: int = 0
 		) -> None:
 		self.id = IDManager.get_next_id()
 
@@ -33,7 +34,8 @@ class Entity:
 			for child in children:
 				self.add_child(child)
 
-		self._tags = tags if tags is not None else set()
+		self._tags = tags.copy() if tags is not None else set()
+		self._layer: int = layer
 
 		self._initialized = False
 		self.app: Application
@@ -75,6 +77,12 @@ class Entity:
 
 		child.set_parent(None)
 
+	def clear_hirachy(self) -> None:
+		self.set_parent(None)
+
+		for child in self.children:
+			self.remove_child(child)
+
 	@property
 	def world_position(self) -> pygame.Vector2:
 		if self.parent is not None:
@@ -103,6 +111,9 @@ class Entity:
 		self._initialized = True
 		self.app = application
 
+		self.app.layer_system.add_entity(self, self._layer)
+		self._update_tags()
+
 	def ready(self) -> None:
 		pass
 
@@ -123,25 +134,43 @@ class Entity:
 		return self._tags.copy()
 	@tags.setter
 	def tags(self, tags: set[str]) -> None:
-		self._tags = tags
+		self._tags = tags.copy()
 
-		self._update_tags()
+		if self._initialized:
+			self._update_tags()
 
 	def add_tag(self, tag: str) -> None:
 		if tag in self._tags:
 			raise ValueError("Tag was already added")
 
 		self._tags.add(tag)
-		self.app.tag_system.add_entity_to_tag(tag, self)
+
+		if self._initialized:
+			self.app.tag_system.add_entity_to_tag(tag, self)
 
 	def remove_tag(self, tag: str) -> None:
 		if not tag in self.tags:
 			raise ValueError("Tag not found")
 		
 		self._tags.remove(tag)
-		self.app.tag_system.remove_entity_from_tag(tag, self)
+
+		if self._initialized:
+			self.app.tag_system.remove_entity_from_tag(tag, self)
 
 	def _update_tags(self) -> None:
 		self.app.tag_system.remove_entity(self)
 		for tag in self._tags:
 			self.app.tag_system.add_entity_to_tag(tag, self)
+
+	@property
+	def layer(self) -> int:
+		return self._layer
+	@layer.setter
+	def layer(self, layer: int) -> None:
+		if layer == self._layer:
+			return
+
+		if self._initialized:
+			self.app.layer_system.set_entity_layer(layer, self)
+		
+		self._layer = layer

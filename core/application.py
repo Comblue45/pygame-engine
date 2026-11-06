@@ -4,17 +4,15 @@ import pygame
 
 from core.entity import Entity
 from core.tag_system import TagSystem
-
-# 'config': Should be placed in a config file instead of directly in the code
-# 'config-c': Should be placed in a config file instead of directly in the code, but still settable by code
+from core.layer_system import LayerSystem
 
 class Application:
 
     def __init__(
             self,
-            title: str = "Application", # config-c
-            window_size: tuple[int, int] = (800, 600), # config-c
-            fps: int = 60, # config-c
+            title: str = "Application",
+            window_size: tuple[int, int] = (800, 600),
+            fps: int = 60,
             starting_scene: list[Entity] | None = None
         ) -> None:
         self._title = title
@@ -45,6 +43,7 @@ class Application:
         self.just_released_mouse_buttons: tuple[bool, bool, bool, bool, bool] = (False,) * 5  # type: ignore[assignment]
 
         self.tag_system = TagSystem()
+        self.layer_system = LayerSystem()
 
     def set_scene(self, scene: list[Entity]) -> None:
         self._next_scene = scene
@@ -58,7 +57,7 @@ class Application:
     def start(self) -> None:
         self._running = True
 
-        print("APP: [IN]") # config
+        print("APP: [IN]")
 
         self.init_scene()
 
@@ -77,7 +76,7 @@ class Application:
             self._handle_rendering()
 
         pygame.quit()
-        print("APP: [OUT]") # config
+        print("APP: [OUT]")
 
     def _handle_input(self) -> None:
         self.events = pygame.event.get()
@@ -104,7 +103,7 @@ class Application:
         if self._current_scene is None:
             return
 
-        for entity in self._current_scene:
+        for entity in self.layer_system.rendering_iteratable():
             if entity.surface is not None:
                 self._screen.blit(
                     entity.surface,
@@ -124,12 +123,16 @@ class Application:
 
         for entity in self._entities_to_remove:
             if entity in self._current_scene:
+                entity.clear_hirachy()
                 self._current_scene.remove(entity)
+                self.tag_system.remove_entity(entity)
+                self.layer_system.remove_entity(entity)
+
         self._entities_to_remove.clear()
 
     def remove_entity(self, entity: Entity) -> None:
         if not entity in self._current_scene:
-                raise ValueError("Entity not found in scene")
+            raise ValueError("Entity not found in scene")
 
         if entity not in self._entities_to_remove:
             self._entities_to_remove.append(entity) # seperate list until the tag system

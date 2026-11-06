@@ -163,6 +163,8 @@ def test_blit_draws_entity_surface(app):
     )
     app._current_scene = [entity]
 
+    app.init_scene()
+
     app._handle_bliting()
 
     app._screen.blit.assert_called_once_with(
@@ -190,6 +192,8 @@ def test_blit_uses_world_position(app):
         surface=pygame.Surface((5, 5)),
     )
     app._current_scene = [parent, child]
+
+    app.init_scene()
 
     app._handle_bliting()
 
@@ -253,6 +257,7 @@ def test_remove_entity_raises_if_not_in_scene(app):
 def test_prepare_next_frame_removes_queued_entity(app):
     entity = Entity()
     app._current_scene = [entity]
+    app.init_scene()
     app.remove_entity(entity)
 
     app._prepare_next_frame()
