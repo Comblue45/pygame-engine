@@ -77,6 +77,15 @@ def test_initialization_copies_position() -> None:
 	assert entity.position == pygame.Vector2(10, 20)
 
 
+def test_initialization_copies_shape_offset() -> None:
+	shape_offset = pygame.Vector2(5, 8)
+	entity = Entity(shape_offset=shape_offset)
+
+	shape_offset.x = 50
+
+	assert entity.shape_offset == pygame.Vector2(5, 8)
+
+
 def test_initialization_with_parent() -> None:
 	parent = Entity()
 	child = Entity(parent=parent)
@@ -243,9 +252,22 @@ def test_clear_hirachy() -> None:
 
 	parent.clear_hirachy()
 
+	assert parent.parent is None
 	assert parent.children == []
 	assert child1.parent is None
 	assert child2.parent is None
+
+
+def test_clear_hirachy_removes_parent() -> None:
+	parent = Entity()
+	child = Entity(parent=parent)
+
+	entity = Entity(parent=child)
+
+	child.clear_hirachy()
+
+	assert child.parent is None
+	assert entity.parent is None
 
 
 # ---------------------------------------------------------------------------
@@ -328,6 +350,25 @@ def test_screen_position_with_parent() -> None:
 	assert child.screen_position == pygame.Vector2(30, 50)
 
 
+def test_screen_position_after_setup(mock_app: Mock) -> None:
+	entity = Entity(position=pygame.Vector2(10, 20))
+	mock_app.camera_offset = pygame.Vector2(5, 8)
+
+	entity.setup(mock_app)
+
+	assert entity.screen_position == pygame.Vector2(5, 12)
+
+
+def test_set_screen_position_after_setup(mock_app: Mock) -> None:
+	entity = Entity()
+	mock_app.camera_offset = pygame.Vector2(5, 8)
+
+	entity.setup(mock_app)
+	entity.screen_position = pygame.Vector2(30, 40)
+
+	assert entity.world_position == pygame.Vector2(35, 48)
+
+
 # ---------------------------------------------------------------------------
 # Lifecycle
 # ---------------------------------------------------------------------------
@@ -354,7 +395,7 @@ def test_setup_only_initializes_once(mock_app: Mock) -> None:
 	entity.setup(Mock())
 
 	assert entity.app is mock_app
-	mock_app.layer_system.add_entity.assert_called_once()
+	mock_app.layer_system.add_entity.assert_called_once_with(entity, 0)
 	mock_app.tag_system.remove_entity.assert_called_once_with(entity)
 	mock_app.event_system.add_entity.assert_called_once_with(entity)
 
@@ -388,6 +429,16 @@ def test_update() -> None:
 def test_after_update() -> None:
 	entity = Entity()
 	assert entity.after_update() is None
+
+
+def test_internal_ready() -> None:
+	entity = Entity()
+	callback = Mock()
+	entity._on_ready.append(callback)
+
+	entity.internal_ready()
+
+	callback.assert_called_once_with()
 
 
 def test_destroy(mock_app: Mock) -> None:
@@ -496,6 +547,51 @@ def test_remove_nonexistent_tag_raises() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Layers
+# ---------------------------------------------------------------------------
+
+def test_layer_default() -> None:
+	entity = Entity()
+
+	assert entity.layer == 0
+
+
+def test_layer_initial_value() -> None:
+	entity = Entity(layer=3)
+
+	assert entity.layer == 3
+
+
+def test_set_layer_before_setup() -> None:
+	entity = Entity()
+
+	entity.layer = 5
+
+	assert entity.layer == 5
+
+
+def test_set_layer_after_setup(mock_app: Mock) -> None:
+	entity = Entity()
+	entity.setup(mock_app)
+
+	entity.layer = 5
+
+	assert entity.layer == 5
+	mock_app.layer_system.set_entity_layer.assert_called_once_with(5, entity)
+
+
+def test_set_layer_to_same_value_does_nothing(mock_app: Mock) -> None:
+	entity = Entity(layer=3)
+	entity.setup(mock_app)
+
+	mock_app.layer_system.reset_mock()
+
+	entity.layer = 3
+
+	mock_app.layer_system.set_entity_layer.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
 # Callbacks
 # ---------------------------------------------------------------------------
 
@@ -521,6 +617,15 @@ def test_add_callback_after_setup(mock_app: Mock) -> None:
 	)
 
 
+def test_add_existing_callback_raises() -> None:
+	entity = Entity()
+
+	entity.add_callback("collision", Mock())
+
+	with pytest.raises(ValueError, match="Callback already added"):
+		entity.add_callback("collision", Mock())
+
+
 def test_overwrite_callback() -> None:
 	entity = Entity()
 	callback1 = Mock()
@@ -532,19 +637,62 @@ def test_overwrite_callback() -> None:
 	assert entity._event_map["collision"] is callback2
 
 
+def test_overwrite_callback_after_setup(mock_app: Mock) -> None:
+	entity = Entity()
+	entity.setup(mock_app)
+
+	callback1 = Mock()
+	callback2 = Mock()
+
+	entity.add_callback("collision", callback1)
+	mock_app.event_system.reset_mock()
+
+	entity.overwrite_callback("collision", callback2)
+
+	assert entity._event_map["collision"] is callback2
+	mock_app.event_system.update_entity.assert_called_once_with(
+		entity, ["collision"]
+	)
+
+
+def test_overwrite_nonexistent_callback_raises() -> None:
+	entity = Entity()
+
+	with pytest.raises(ValueError, match="Callback not found"):
+		entity.overwrite_callback("collision", Mock())
+
+
 def test_remove_callback() -> None:
 	entity = Entity()
-	callback = Mock()
+	entity.add_callback("collision", Mock())
 
-	entity.add_callback("collision", callback)
 	entity.remove_callback("collision")
 
 	assert "collision" not in entity._event_map
 
 
-def test_remove_all_callbacks() -> None:
+def test_remove_callback_after_setup(mock_app: Mock) -> None:
+	entity = Entity()
+	entity.setup(mock_app)
+
+	entity.add_callback("collision", Mock())
+	mock_app.event_system.reset_mock()
+
+	entity.remove_callback("collision")
+
+	assert "collision" not in entity._event_map
+	mock_app.event_system.update_entity.assert_called_once_with(entity, [])
+
+
+def test_remove_nonexistent_callback_raises() -> None:
 	entity = Entity()
 
+	with pytest.raises(ValueError, match="Callback not found"):
+		entity.remove_callback("collision")
+
+
+def test_remove_all_callbacks() -> None:
+	entity = Entity()
 	entity.add_callback("collision", Mock())
 	entity.add_callback("damage", Mock())
 
@@ -558,6 +706,7 @@ def test_remove_all_callbacks_after_setup(mock_app: Mock) -> None:
 	entity.setup(mock_app)
 
 	entity.add_callback("collision", Mock())
+	entity.add_callback("damage", Mock())
 	mock_app.event_system.reset_mock()
 
 	entity.remove_all_callbacks()
@@ -567,7 +716,7 @@ def test_remove_all_callbacks_after_setup(mock_app: Mock) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Collision
+# Collision position and collision detection
 # ---------------------------------------------------------------------------
 
 def test_collision_position_without_offset() -> None:
@@ -655,3 +804,353 @@ def test_collide_point_with_shape_offset() -> None:
 
 	assert entity.collide_point(pygame.Vector2(16, 26)) is True
 	assert entity.collide_point(pygame.Vector2(11, 21)) is False
+
+
+# ---------------------------------------------------------------------------
+# Dimensions
+# ---------------------------------------------------------------------------
+
+def test_width() -> None:
+	entity = Entity(box=(20, 30))
+
+	assert entity.width == 20
+
+
+def test_set_width() -> None:
+	entity = Entity(box=(20, 30))
+
+	entity.width = 50
+
+	assert entity.box == (50, 30)
+
+
+def test_height() -> None:
+	entity = Entity(box=(20, 30))
+
+	assert entity.height == 30
+
+
+def test_set_height() -> None:
+	entity = Entity(box=(20, 30))
+
+	entity.height = 50
+
+	assert entity.box == (20, 50)
+
+
+def test_size() -> None:
+	entity = Entity(box=(20, 30))
+
+	assert entity.size == pygame.Vector2(20, 30)
+
+
+def test_set_size() -> None:
+	entity = Entity(box=(20, 30))
+
+	entity.size = pygame.Vector2(50, 60)
+
+	assert entity.box == (50, 60)
+
+
+# ---------------------------------------------------------------------------
+# Rectangle properties
+# ---------------------------------------------------------------------------
+
+def test_left() -> None:
+	entity = Entity(
+		position=pygame.Vector2(10, 20),
+		shape_offset=pygame.Vector2(5, 8)
+	)
+
+	assert entity.left == 15
+
+
+def test_set_left() -> None:
+	entity = Entity(
+		position=pygame.Vector2(10, 20),
+		shape_offset=pygame.Vector2(5, 8)
+	)
+
+	entity.left = 30
+
+	assert entity.left == 30
+
+
+def test_right() -> None:
+	entity = Entity(
+		position=pygame.Vector2(10, 20),
+		box=(20, 30),
+		shape_offset=pygame.Vector2(5, 8)
+	)
+
+	assert entity.right == 35
+
+
+def test_set_right() -> None:
+	entity = Entity(
+		position=pygame.Vector2(10, 20),
+		box=(20, 30),
+		shape_offset=pygame.Vector2(5, 8)
+	)
+
+	entity.right = 50
+
+	assert entity.right == 50
+
+
+def test_top() -> None:
+	entity = Entity(
+		position=pygame.Vector2(10, 20),
+		shape_offset=pygame.Vector2(5, 8)
+	)
+
+	assert entity.top == 28
+
+
+def test_set_top() -> None:
+	entity = Entity(
+		position=pygame.Vector2(10, 20),
+		shape_offset=pygame.Vector2(5, 8)
+	)
+
+	entity.top = 40
+
+	assert entity.top == 40
+
+
+def test_bottom() -> None:
+	entity = Entity(
+		position=pygame.Vector2(10, 20),
+		box=(20, 30),
+		shape_offset=pygame.Vector2(5, 8)
+	)
+
+	assert entity.bottom == 58
+
+
+def test_set_bottom() -> None:
+	entity = Entity(
+		position=pygame.Vector2(10, 20),
+		box=(20, 30),
+		shape_offset=pygame.Vector2(5, 8)
+	)
+
+	entity.bottom = 70
+
+	assert entity.bottom == 70
+
+
+def test_centerx() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	assert entity.centerx == 20
+
+
+def test_set_centerx() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	entity.centerx = 50
+
+	assert entity.centerx == 50
+
+
+def test_centery() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	assert entity.centery == 35
+
+
+def test_set_centery() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	entity.centery = 60
+
+	assert entity.centery == 60
+
+
+def test_center() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	assert entity.center == pygame.Vector2(20, 35)
+
+
+def test_set_center() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	entity.center = pygame.Vector2(50, 60)
+
+	assert entity.center == pygame.Vector2(50, 60)
+
+
+def test_topleft() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20))
+
+	assert entity.topleft == pygame.Vector2(10, 20)
+
+
+def test_set_topleft() -> None:
+	entity = Entity()
+
+	entity.topleft = pygame.Vector2(30, 40)
+
+	assert entity.topleft == pygame.Vector2(30, 40)
+
+
+def test_topright() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	assert entity.topright == pygame.Vector2(30, 20)
+
+
+def test_set_topright() -> None:
+	entity = Entity(box=(20, 30))
+
+	entity.topright = pygame.Vector2(50, 40)
+
+	assert entity.topright == pygame.Vector2(50, 40)
+
+
+def test_bottomleft() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	assert entity.bottomleft == pygame.Vector2(10, 50)
+
+
+def test_set_bottomleft() -> None:
+	entity = Entity(box=(20, 30))
+
+	entity.bottomleft = pygame.Vector2(30, 60)
+
+	assert entity.bottomleft == pygame.Vector2(30, 60)
+
+
+def test_bottomright() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	assert entity.bottomright == pygame.Vector2(30, 50)
+
+
+def test_set_bottomright() -> None:
+	entity = Entity(box=(20, 30))
+
+	entity.bottomright = pygame.Vector2(50, 60)
+
+	assert entity.bottomright == pygame.Vector2(50, 60)
+
+
+def test_midtop() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	assert entity.midtop == pygame.Vector2(20, 20)
+
+
+def test_set_midtop() -> None:
+	entity = Entity(box=(20, 30))
+
+	entity.midtop = pygame.Vector2(50, 40)
+
+	assert entity.midtop == pygame.Vector2(50, 40)
+
+
+def test_midbottom() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	assert entity.midbottom == pygame.Vector2(20, 50)
+
+
+def test_set_midbottom() -> None:
+	entity = Entity(box=(20, 30))
+
+	entity.midbottom = pygame.Vector2(50, 60)
+
+	assert entity.midbottom == pygame.Vector2(50, 60)
+
+
+def test_midleft() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	assert entity.midleft == pygame.Vector2(10, 35)
+
+
+def test_set_midleft() -> None:
+	entity = Entity(box=(20, 30))
+
+	entity.midleft = pygame.Vector2(30, 50)
+
+	assert entity.midleft == pygame.Vector2(30, 50)
+
+
+def test_midright() -> None:
+	entity = Entity(position=pygame.Vector2(10, 20), box=(20, 30))
+
+	assert entity.midright == pygame.Vector2(30, 35)
+
+
+def test_set_midright() -> None:
+	entity = Entity(box=(20, 30))
+
+	entity.midright = pygame.Vector2(50, 60)
+
+	assert entity.midright == pygame.Vector2(50, 60)
+
+
+# ---------------------------------------------------------------------------
+# Collision resolution
+# ---------------------------------------------------------------------------
+
+def test_resolve_collision_x_from_left() -> None:
+	entity = Entity(position=pygame.Vector2(0, 0), box=(10, 10))
+	other = Entity(position=pygame.Vector2(8, 0), box=(10, 10))
+
+	entity.resolve_collision_x(other)
+
+	assert entity.right == other.left
+
+
+def test_resolve_collision_x_from_right() -> None:
+	entity = Entity(position=pygame.Vector2(10, 0), box=(10, 10))
+	other = Entity(position=pygame.Vector2(0, 0), box=(10, 10))
+
+	entity.resolve_collision_x(other)
+
+	assert entity.left == other.right
+
+
+def test_resolve_collision_x_without_overlap() -> None:
+	entity = Entity(position=pygame.Vector2(0, 0), box=(10, 10))
+	other = Entity(position=pygame.Vector2(20, 0), box=(10, 10))
+
+	original_position = entity.position.copy()
+
+	entity.resolve_collision_x(other)
+
+	assert entity.position == original_position
+
+
+def test_resolve_collision_y_from_above() -> None:
+	entity = Entity(position=pygame.Vector2(0, 0), box=(10, 10))
+	other = Entity(position=pygame.Vector2(0, 8), box=(10, 10))
+
+	entity.resolve_collision_y(other)
+
+	assert entity.bottom == other.top
+
+
+def test_resolve_collision_y_from_below() -> None:
+	entity = Entity(position=pygame.Vector2(0, 10), box=(10, 10))
+	other = Entity(position=pygame.Vector2(0, 0), box=(10, 10))
+
+	entity.resolve_collision_y(other)
+
+	assert entity.top == other.bottom
+
+
+def test_resolve_collision_y_without_overlap() -> None:
+	entity = Entity(position=pygame.Vector2(0, 0), box=(10, 10))
+	other = Entity(position=pygame.Vector2(0, 20), box=(10, 10))
+
+	original_position = entity.position.copy()
+
+	entity.resolve_collision_y(other)
+
+	assert entity.position == original_position

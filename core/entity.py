@@ -258,3 +258,190 @@ class Entity:
         	pos.x <= point.x <= pos.x + size[WIDTH] and
         	pos.y <= point.y <= pos.y + size[HEIGHT]
     	)
+
+	def resolve_collision_x(self, other_entity: Entity) -> None:
+		if self.right > other_entity.left and self.left < other_entity.left:
+			self.right = other_entity.left
+		elif self.left < other_entity.right and self.right > other_entity.right:
+			self.left = other_entity.right
+
+	def resolve_collision_y(self, other_entity: Entity) -> None:
+		if self.bottom > other_entity.top and self.top < other_entity.top:
+			self.bottom = other_entity.top
+		elif self.top < other_entity.bottom and self.bottom > other_entity.bottom:
+			self.top = other_entity.bottom
+
+	@property
+	def width(self) -> int:
+		return self.box[0]
+
+	@width.setter
+	def width(self, width: int) -> None:
+		self.box = (width, self.box[1])
+
+	@property
+	def height(self) -> int:
+		return self.box[1]
+
+	@height.setter
+	def height(self, height: int) -> None:
+		self.box = (self.box[0], height)
+
+	@property
+	def size(self) -> pygame.Vector2:
+		return pygame.Vector2(self.width, self.height)
+
+	@size.setter
+	def size(self, size: pygame.Vector2) -> None:
+		self.box = (int(size.x), int(size.y))
+
+	@property
+	def left(self) -> float:
+		return self.world_position.x + self.shape_offset.x
+
+	@left.setter
+	def left(self, left: float) -> None:
+		world_position = self.world_position
+		world_position.x = left - self.shape_offset.x
+		self.world_position = world_position
+
+	@property
+	def right(self) -> float:
+		return self.left + self.width
+
+	@right.setter
+	def right(self, right: float) -> None:
+		self.left = right - self.width
+
+	@property
+	def top(self) -> float:
+		return self.world_position.y + self.shape_offset.y
+
+	@top.setter
+	def top(self, top: float) -> None:
+		world_position = self.world_position
+		world_position.y = top - self.shape_offset.y
+		self.world_position = world_position
+
+	@property
+	def bottom(self) -> float:
+		return self.top + self.height
+
+	@bottom.setter
+	def bottom(self, bottom: float) -> None:
+		self.top = bottom - self.height
+
+	@property
+	def centerx(self) -> float:
+		return self.left + self.width / 2
+
+	@centerx.setter
+	def centerx(self, centerx: float) -> None:
+		self.left = centerx - self.width / 2
+
+	@property
+	def centery(self) -> float:
+		return self.top + self.height / 2
+
+	@centery.setter
+	def centery(self, centery: float) -> None:
+		self.top = centery - self.height / 2
+
+	@property
+	def center(self) -> pygame.Vector2:
+		return pygame.Vector2(self.centerx, self.centery)
+
+	@center.setter
+	def center(self, center: pygame.Vector2) -> None:
+		world_position = self.world_position
+		world_position.x = center.x - self.width / 2 - self.shape_offset.x
+		world_position.y = center.y - self.height / 2 - self.shape_offset.y
+		self.world_position = world_position
+
+	@property
+	def topleft(self) -> pygame.Vector2:
+		return pygame.Vector2(self.left, self.top)
+
+	@topleft.setter
+	def topleft(self, topleft: pygame.Vector2) -> None:
+		world_position = self.world_position
+		world_position.x = topleft.x - self.shape_offset.x
+		world_position.y = topleft.y - self.shape_offset.y
+		self.world_position = world_position
+
+	@property
+	def topright(self) -> pygame.Vector2:
+		return pygame.Vector2(self.right, self.top)
+
+	@topright.setter
+	def topright(self, topright: pygame.Vector2) -> None:
+		world_position = self.world_position
+		world_position.x = topright.x - self.width - self.shape_offset.x
+		world_position.y = topright.y - self.shape_offset.y
+		self.world_position = world_position
+
+	@property
+	def bottomleft(self) -> pygame.Vector2:
+		return pygame.Vector2(self.left, self.bottom)
+
+	@bottomleft.setter
+	def bottomleft(self, bottomleft: pygame.Vector2) -> None:
+		world_position = self.world_position
+		world_position.x = bottomleft.x - self.shape_offset.x
+		world_position.y = bottomleft.y - self.height - self.shape_offset.y
+		self.world_position = world_position
+
+	@property
+	def bottomright(self) -> pygame.Vector2:
+		return pygame.Vector2(self.right, self.bottom)
+
+	@bottomright.setter
+	def bottomright(self, bottomright: pygame.Vector2) -> None:
+		world_position = self.world_position
+		world_position.x = bottomright.x - self.width - self.shape_offset.x
+		world_position.y = bottomright.y - self.height - self.shape_offset.y
+		self.world_position = world_position
+
+	@property
+	def midtop(self) -> pygame.Vector2:
+		return pygame.Vector2(self.centerx, self.top)
+
+	@midtop.setter
+	def midtop(self, midtop: pygame.Vector2) -> None:
+		world_position = self.world_position
+		world_position.x = midtop.x - self.width / 2 - self.shape_offset.x
+		world_position.y = midtop.y - self.shape_offset.y
+		self.world_position = world_position
+
+	@property
+	def midbottom(self) -> pygame.Vector2:
+		return pygame.Vector2(self.centerx, self.bottom)
+
+	@midbottom.setter
+	def midbottom(self, midbottom: pygame.Vector2) -> None:
+		world_position = self.world_position
+		world_position.x = midbottom.x - self.width / 2 - self.shape_offset.x
+		world_position.y = midbottom.y - self.height - self.shape_offset.y
+		self.world_position = world_position
+
+	@property
+	def midleft(self) -> pygame.Vector2:
+		return pygame.Vector2(self.left, self.centery)
+
+	@midleft.setter
+	def midleft(self, midleft: pygame.Vector2) -> None:
+		world_position = self.world_position
+		world_position.x = midleft.x - self.shape_offset.x
+		world_position.y = midleft.y - self.height / 2 - self.shape_offset.y
+		self.world_position = world_position
+
+	@property
+	def midright(self) -> pygame.Vector2:
+		return pygame.Vector2(self.right, self.centery)
+
+	@midright.setter
+	def midright(self, midright: pygame.Vector2) -> None:
+		world_position = self.world_position
+		world_position.x = midright.x - self.width - self.shape_offset.x
+		world_position.y = midright.y - self.height / 2 - self.shape_offset.y
+		self.world_position = world_position
