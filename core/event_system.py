@@ -9,7 +9,7 @@ class EventSystem:
 
     def add_event(self, event: str, entities: list[Entity] | None = None) -> None:
         if event in self._events:
-            raise ValueError("Event already added")
+            return
 
         self._events[event] = entities if entities is not None else []
 
@@ -22,7 +22,7 @@ class EventSystem:
     def add_entity(self, entity: Entity) -> None:
         for event in entity._event_map:
             if not event in self._events:
-                raise ValueError("Event not found")
+                self.add_event(event)
             if entity in self._events[event]:
                 raise ValueError("Entity already in event")
 

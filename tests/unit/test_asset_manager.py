@@ -24,6 +24,7 @@ def manager():
 def test_init(manager):
     assert manager._images == {}
     assert manager._sounds == {}
+    assert manager._fonts == {}
     assert manager.EXCEPTIONS == []
 
 
@@ -340,6 +341,134 @@ def test_load_sound_folder_multiple_nested(mock_load, manager, tmp_path):
 
 
 # =========================
+# Font loading
+# =========================
+
+def test_load_font(manager):
+    manager.load_font("assets/font.ttf", "main")
+
+    assert manager._fonts["main"] == "assets/font.ttf"
+
+
+def test_load_font_duplicate(manager):
+    manager.load_font("assets/font.ttf", "main")
+
+    with pytest.raises(ValueError, match="Font with main"):
+        manager.load_font("assets/other.ttf", "main")
+
+
+def test_load_multiple_fonts(manager):
+    manager.load_font("font1.ttf", "first")
+    manager.load_font("font2.ttf", "second")
+
+    assert manager._fonts == {
+        "first": "font1.ttf",
+        "second": "font2.ttf"
+    }
+
+
+# =========================
+# Font retrieval
+# =========================
+
+def test_get_font(manager):
+    manager._fonts["main"] = "assets/font.ttf"
+
+    assert manager.get_font("main") == "assets/font.ttf"
+
+
+def test_get_font_not_found(manager):
+    with pytest.raises(ValueError, match="Name not found"):
+        manager.get_font("unknown")
+
+
+def test_get_font_does_not_modify_dictionary(manager):
+    with pytest.raises(ValueError):
+        manager.get_font("unknown")
+
+    assert manager._fonts == {}
+
+
+# =========================
+# Font folder loading
+# =========================
+
+@patch.object(AssetManager, "load_font")
+def test_load_font_folder(mock_load, manager, tmp_path):
+    (tmp_path / "main.ttf").touch()
+    (tmp_path / "secondary.ttf").touch()
+    (tmp_path / "image.png").touch()
+
+    manager.load_font_folder(str(tmp_path))
+
+    assert mock_load.call_count == 2
+
+
+@patch.object(AssetManager, "load_font")
+def test_load_font_folder_case_insensitive(mock_load, manager, tmp_path):
+    (tmp_path / "main.TTF").touch()
+    (tmp_path / "secondary.Ttf").touch()
+
+    manager.load_font_folder(str(tmp_path))
+
+    assert mock_load.call_count == 2
+
+
+@patch.object(AssetManager, "load_font")
+def test_load_font_folder_exceptions(mock_load, manager, tmp_path):
+    (tmp_path / "debug.ttf").touch()
+    (tmp_path / "test.ttf").touch()
+    (tmp_path / "main.ttf").touch()
+
+    manager.EXCEPTIONS = ["debug", "test"]
+
+    manager.load_font_folder(str(tmp_path))
+
+    mock_load.assert_called_once_with(
+        os.path.join(str(tmp_path), "main.ttf"),
+        "main"
+    )
+
+
+@patch.object(AssetManager, "load_font")
+def test_load_font_folder_nested(mock_load, manager, tmp_path):
+    nested = tmp_path / "fonts"
+    nested.mkdir()
+
+    (nested / "main.ttf").touch()
+
+    manager.load_font_folder(str(tmp_path))
+
+    mock_load.assert_called_once_with(
+        os.path.join(str(nested), "main.ttf"),
+        "main"
+    )
+
+
+@patch.object(AssetManager, "load_font")
+def test_load_font_folder_empty(mock_load, manager, tmp_path):
+    manager.load_font_folder(str(tmp_path))
+
+    mock_load.assert_not_called()
+
+
+@patch.object(AssetManager, "load_font")
+def test_load_font_folder_multiple_nested(mock_load, manager, tmp_path):
+    folder1 = tmp_path / "interface"
+    folder2 = tmp_path / "game"
+
+    folder1.mkdir()
+    folder2.mkdir()
+
+    (folder1 / "interface.ttf").touch()
+    (folder2 / "game.ttf").touch()
+
+    manager.load_font_folder(str(tmp_path))
+
+    assert mock_load.call_count == 2
+
+
+# =========================
 # Independence tests
 # =========================
 
@@ -354,17 +483,34 @@ def test_image_and_sound_names_are_independent(manager):
     assert manager.get_sound("asset") is sound
 
 
+def test_image_sound_and_font_names_are_independent(manager):
+    image = Mock(spec=pygame.Surface)
+    sound = Mock()
+
+    manager._images["asset"] = image
+    manager._sounds["asset"] = sound
+    manager._fonts["asset"] = "asset.ttf"
+
+    assert manager.get_image("asset") is image
+    assert manager.get_sound("asset") is sound
+    assert manager.get_font("asset") == "asset.ttf"
+
+
 def test_exceptions_are_shared_between_folder_loaders(manager, tmp_path):
     (tmp_path / "debug.png").touch()
     (tmp_path / "debug.wav").touch()
+    (tmp_path / "debug.ttf").touch()
 
     manager.EXCEPTIONS = ["debug"]
 
     with patch.object(manager, "load_image") as mock_image, \
-         patch.object(manager, "load_sound") as mock_sound:
+         patch.object(manager, "load_sound") as mock_sound, \
+         patch.object(manager, "load_font") as mock_font:
 
         manager.load_art_folder(str(tmp_path))
         manager.load_sound_folder(str(tmp_path))
+        manager.load_font_folder(str(tmp_path))
 
         mock_image.assert_not_called()
         mock_sound.assert_not_called()
+        mock_font.assert_not_called()

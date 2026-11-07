@@ -1,4 +1,5 @@
 # Unfinished Features
-# - collision resolution
 # - GUI System
 # - basic sprite animation system
+# - saving and loading
+# - more saving systems

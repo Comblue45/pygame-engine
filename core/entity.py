@@ -22,7 +22,10 @@ class Entity:
 			tags: set[str] | None = None,
 			layer: int = 0,
 			box: tuple[int, int] = (0, 0),
-			shape_offset: pygame.Vector2 | None = None
+			shape_offset: pygame.Vector2 | None = None,
+			entity_type: str = "Entity",
+			event_name: str | None = None,
+			ignore_camera: bool = False
 		) -> None:
 		self.id = IDManager.get_next_id()
 
@@ -49,6 +52,11 @@ class Entity:
 
 		self._on_ready: list[Callable] = []
 		self._event_map: dict[str, Callable] = {}
+
+		self.type = entity_type
+		self.EVENT_NAME = event_name if event_name is not None else f"Entity_{self.id}"
+
+		self._ignore_camera = ignore_camera
 
 	def set_parent(self, parent: Entity | None) -> None:
 		if parent is self.parent:
@@ -108,17 +116,19 @@ class Entity:
 
 	@property
 	def screen_position(self) -> pygame.Vector2:
-		if self._initialized:
+		if self._initialized and (not self._ignore_camera):
 			return self.world_position - self.app.camera_offset
 		else:
-			print(f"Warning (Entity:{[self.id]}|[NAME ATTRIBUTE]): The screen position of an entity before intialization might be invalid")
+			if not self._ignore_camera:
+				print(f"Warning (Entity:{[self.id]}|[NAME ATTRIBUTE]): The screen position of an entity before intialization might be invalid")
 			return self.world_position
 	@screen_position.setter
 	def screen_position(self, screen_position: pygame.Vector2) -> None:
-		if self._initialized:
+		if self._initialized and (not self._ignore_camera):
 			self.world_position = screen_position + self.app.camera_offset
 		else:
-			print(f"Warning (Entity:{[self.id]}|[NAME ATTRIBUTE]): The screen position of an entity before intialization might be invalid")
+			if not self._ignore_camera:
+				print(f"Warning (Entity:{[self.id]}|[NAME ATTRIBUTE]): The screen position of an entity before intialization might be invalid")
 			self.world_position = screen_position
 
 	def setup(self, application: Application) -> None:

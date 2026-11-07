@@ -22,6 +22,7 @@ class Application:
         self._fps = fps
 
         pygame.init()
+        pygame.font.init()
         self._screen = pygame.display.set_mode(self._window_size)
         pygame.display.set_caption(self._title)
         self._clock = pygame.time.Clock()
