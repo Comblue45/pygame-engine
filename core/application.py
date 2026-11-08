@@ -44,6 +44,11 @@ class Application:
         self.pressed_mouse_buttons: tuple[bool, bool, bool] = (False,) * 3  # type: ignore[assignment]
         self.just_pressed_mouse_buttons: tuple[bool, bool, bool, bool, bool] = (False,) * 5  # type: ignore[assignment]
         self.just_released_mouse_buttons: tuple[bool, bool, bool, bool, bool] = (False,) * 5  # type: ignore[assignment]
+        self.mouse_position: pygame.Vector2 = pygame.Vector2(0, 0)
+
+        self.LMB = 0
+        self.MMB = 1
+        self.RMB = 2
 
         self.tag_system = TagSystem()
         self.layer_system = LayerSystem()
@@ -96,6 +101,7 @@ class Application:
         self.pressed_mouse_buttons = pygame.mouse.get_pressed()
         self.just_pressed_mouse_buttons = pygame.mouse.get_just_pressed()
         self.just_released_mouse_buttons = pygame.mouse.get_just_released()
+        self.mouse_position = pygame.Vector2(pygame.mouse.get_pos())
 
         for event in self.events:
             if event.type == pygame.QUIT:

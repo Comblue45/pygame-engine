@@ -262,7 +262,7 @@ def test_rendering_iteratable_returns_all_entities(layer_system):
     ]
 
 
-def test_rendering_iteratable_preserves_layer_insertion_order(layer_system):
+def test_rendering_iteratable_sorts_layers_numerically(layer_system):
     entity1 = MockEntity()
     entity2 = MockEntity()
     entity3 = MockEntity()
@@ -272,8 +272,8 @@ def test_rendering_iteratable_preserves_layer_insertion_order(layer_system):
     layer_system.add_entity(entity3, 8)
 
     assert layer_system.rendering_iteratable() == [
-        entity1,
         entity2,
+        entity1,
         entity3,
     ]
 

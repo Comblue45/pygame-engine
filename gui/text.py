@@ -29,10 +29,12 @@ class Text(GUIWidget):
         self._on_ready.append(self._setup_text)
 
     def _setup_text(self) -> None:
+        self.app.add_event(self.EVENT_SIZE_CHANGED)
+
         self._update_font()
         self._update_surface()
 
-        self.app.add_event(self.EVENT_SIZE_CHANGED)
+        self._update_position_by_aligment()
 
     def _update_font(self) -> None:
         if not self._initialized:

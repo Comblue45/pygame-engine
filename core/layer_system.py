@@ -42,7 +42,7 @@ class LayerSystem:
         layer = entity._layer
 
         if not layer in self._layers:
-            raise ValueError("Layer nout found")
+            raise ValueError("Layer not found")
         if not entity in self._layers[layer]:
             raise ValueError("Entity not found in layer")
 
@@ -51,7 +51,7 @@ class LayerSystem:
     def rendering_iteratable(self) -> list[Entity]:
         rendering_iterable = []
 
-        for key in self._layers:
+        for key in sorted(self._layers.keys()):
             rendering_iterable.extend(self._layers[key])
 
         return rendering_iterable

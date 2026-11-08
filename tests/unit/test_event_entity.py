@@ -66,14 +66,16 @@ def test_callback_added_after_setup_to_existing_event():
     assert app.event_system._events["jump"] == [entity]
 
 
-def test_callback_added_after_setup_to_unknown_event_raises():
+def test_callback_added_after_setup_to_unknown_event_is_kept_on_entity():
     app = FakeApplication()
     entity = Entity()
-
     entity.setup(app) # type: ignore
 
-    with pytest.raises(ValueError, match="Event not found"):
-        entity.add_callback("unknown", lambda: None)
+    callback = lambda: None
+    entity.add_callback("unknown", callback)
+
+    assert entity._event_map["unknown"] is callback
+    assert "unknown" not in app.event_system._events
 
 
 def test_overwrite_callback_after_setup():

@@ -247,9 +247,15 @@ class Entity:
 	def collide_point(self, point: pygame.Vector2) -> bool:
 		return self._point_vs_aabb(point, self.collision_position, self.box)
 
+	def screen_collide_point(self, point: pygame.Vector2) -> bool:
+		return self._point_vs_aabb(point, self.screen_collision_position, self.box)
+
 	@property
 	def collision_position(self) -> pygame.Vector2:
 		return self.world_position + self.shape_offset
+	@property
+	def screen_collision_position(self) -> pygame.Vector2:
+		return self.screen_position + self.shape_offset
 
 	def _aabb_vs_aabb(self, a_pos: pygame.Vector2, a_size: tuple[int, int], b_pos: pygame.Vector2, b_size: tuple[int, int]) -> bool:
 		WIDTH = 0
@@ -455,3 +461,9 @@ class Entity:
 		world_position.x = midright.x - self.width - self.shape_offset.x
 		world_position.y = midright.y - self.height / 2 - self.shape_offset.y
 		self.world_position = world_position
+
+	def get_box_by_surface(self) -> tuple[int, int]:
+		if self.surface:
+			return (self.surface.get_width(), self.surface.get_height())
+		else:
+			return (0, 0)

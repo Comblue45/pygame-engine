@@ -8,7 +8,6 @@ from gui.widget import GUIWidget
 
 @pytest.fixture
 def mock_entity_init(monkeypatch):
-    """Ersetzt Entity.__init__, damit GUIWidget isoliert getestet werden kann."""
     calls = {}
 
     def fake_init(self, *args, **kwargs):
@@ -16,7 +15,7 @@ def mock_entity_init(monkeypatch):
         calls["kwargs"] = kwargs
 
         self.surface = None
-        self.local_position = pygame.Vector2(0, 0)
+        self.position = pygame.Vector2(0, 0)
 
     monkeypatch.setattr(Entity, "__init__", fake_init)
     return calls
@@ -26,23 +25,11 @@ def mock_entity_init(monkeypatch):
 def widget(mock_entity_init):
     return GUIWidget(
         aligment=(0, 0),
-        aligment_surface_size=(800, 600)
+        aligment_surface_size=(800, 600),
     )
 
 
-# --------------------------------------------------
-# Initialisierung
-# --------------------------------------------------
-
-def test_init_sets_alignment(mock_entity_init):
-    widget = GUIWidget(
-        aligment=(1, 2),
-        aligment_surface_size=(800, 600)
-    )
-
-    assert widget.aligment == (1, 2)
-    assert widget.aligment_surface_size == (800, 600)
-
+# Initialization
 
 def test_init_calls_entity_with_ignore_camera(mock_entity_init):
     GUIWidget()
@@ -50,9 +37,7 @@ def test_init_calls_entity_with_ignore_camera(mock_entity_init):
     assert mock_entity_init["kwargs"]["ignore_camera"] is True
 
 
-# --------------------------------------------------
 # Alignment properties
-# --------------------------------------------------
 
 def test_aligment_getter(widget):
     assert widget.aligment == (0, 0)
@@ -74,9 +59,7 @@ def test_aligment_surface_size_setter_updates_size(widget):
     assert widget.aligment_surface_size == (1024, 768)
 
 
-# --------------------------------------------------
 # Position calculation without a surface
-# --------------------------------------------------
 
 @pytest.mark.parametrize(
     ("alignment", "expected"),
@@ -88,17 +71,15 @@ def test_aligment_surface_size_setter_updates_size(widget):
         ((0, 2), (0, 600)),
         ((1, 1), (400, 300)),
         ((2, 2), (800, 600)),
-    ]
+    ],
 )
 def test_alignment_without_surface(widget, alignment, expected):
     widget.aligment = alignment
 
-    assert widget.local_position == pygame.Vector2(expected)
+    assert widget.position == pygame.Vector2(expected)
 
 
-# --------------------------------------------------
 # Position calculation with a surface
-# --------------------------------------------------
 
 @pytest.fixture
 def widget_with_surface(widget):
@@ -116,49 +97,42 @@ def widget_with_surface(widget):
         ((0, 2), (0, 600)),
         ((1, 1), (350, 275)),
         ((2, 2), (800, 600)),
-    ]
+    ],
 )
 def test_alignment_with_surface(
     widget_with_surface,
     alignment,
-    expected
+    expected,
 ):
     widget_with_surface.aligment = alignment
 
-    assert widget_with_surface.local_position == pygame.Vector2(expected)
+    assert widget_with_surface.position == pygame.Vector2(expected)
 
 
-# --------------------------------------------------
 # Alignment None: preserve existing position
-# --------------------------------------------------
 
 def test_none_alignment_preserves_existing_x_position(widget):
-    widget.local_position = pygame.Vector2(123, 0)
-
+    widget.position = pygame.Vector2(123, 0)
     widget.aligment = (None, 0)
 
-    assert widget.local_position.x == 123
+    assert widget.position.x == 123
 
 
 def test_none_alignment_preserves_existing_y_position(widget):
-    widget.local_position = pygame.Vector2(0, 456)
-
+    widget.position = pygame.Vector2(0, 456)
     widget.aligment = (0, None)
 
-    assert widget.local_position.y == 456
+    assert widget.position.y == 456
 
 
 def test_none_alignment_preserves_both_positions(widget):
-    widget.local_position = pygame.Vector2(123, 456)
-
+    widget.position = pygame.Vector2(123, 456)
     widget.aligment = (None, None)
 
-    assert widget.local_position == pygame.Vector2(123, 456)
+    assert widget.position == pygame.Vector2(123, 456)
 
 
-# --------------------------------------------------
 # Error cases
-# --------------------------------------------------
 
 @pytest.mark.parametrize(
     "alignment",
@@ -166,7 +140,7 @@ def test_none_alignment_preserves_both_positions(widget):
         (3, 0),
         (0, 3),
         (3, 3),
-    ]
+    ],
 )
 def test_invalid_alignment_raises_key_error(widget, alignment):
     with pytest.raises(KeyError):

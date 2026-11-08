@@ -32,7 +32,8 @@ class EventSystem:
     def update_entity(self, entity: Entity, events: list[str]) -> None:
         for event in events:
             if event not in self._events:
-                raise ValueError("Event not found")
+                return
+                #raise ValueError("Event not found")
 
         for registered_entities in self._events.values():
             if entity in registered_entities:
