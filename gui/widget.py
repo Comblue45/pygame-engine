@@ -1,6 +1,6 @@
 from pygame import Vector2
 
-from core.entity import Entity
+from ..core.entity import Entity
 
 class GUIWidget(Entity):
 

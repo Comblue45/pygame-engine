@@ -1,7 +1,7 @@
 import pygame
 
-from gui.widget import GUIWidget
-from gui.text import Text
+from .widget import GUIWidget
+from .text import Text
 
 class Button(GUIWidget):
 

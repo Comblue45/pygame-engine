@@ -6,7 +6,7 @@ from collections.abc import Callable
 
 import pygame
 
-from core.id_manager import IDManager
+from .id_manager import IDManager
 
 if TYPE_CHECKING:
 	from core.application import Application
@@ -467,3 +467,6 @@ class Entity:
 			return (self.surface.get_width(), self.surface.get_height())
 		else:
 			return (0, 0)
+
+	def update_box_by_surface(self) -> None:
+		self.box = self.get_box_by_surface()

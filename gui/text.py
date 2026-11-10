@@ -1,6 +1,6 @@
 import pygame as pygame
 
-from gui.widget import GUIWidget
+from .widget import GUIWidget
 
 class Text(GUIWidget):
 

@@ -1,4 +1,4 @@
-from core.entity import Entity
+from .entity import Entity
 
 class LayerSystem:
 

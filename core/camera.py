@@ -1,11 +1,8 @@
 from pygame import Vector2
 
-from core.entity import Entity
+from .entity import Entity
 
 class Camera(Entity):
-
-    def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
 
     def center_to_parent_and_window(self) -> None:
         X = 0
@@ -23,7 +20,9 @@ class Camera(Entity):
 
             self.position = Vector2(-self.app._window_size[X] / 2 + parent_surface_offset[X], -self.app._window_size[Y] / 2 + parent_surface_offset[Y])
         else:
-            self._on_ready.append(self.center_to_parent_and_window)
+            if not self.center_to_parent_and_window in self._on_ready:
+                self._on_ready.append(self.center_to_parent_and_window)
 
-    def update(self) -> None:
+    def before_update(self) -> None:
+        super().before_update()
         self.app.camera_offset = self.world_position

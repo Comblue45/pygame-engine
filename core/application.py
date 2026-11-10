@@ -1,12 +1,18 @@
 from typing import Any
 
+from copy import deepcopy
+
+from dataclasses import dataclass
+
 import pygame
 
-from core.entity import Entity
-from core.tag_system import TagSystem
-from core.layer_system import LayerSystem
-from core.event_system import EventSystem
-from core.asset_manager import AssetManager
+from .entity import Entity
+from .tag_system import TagSystem
+from .layer_system import LayerSystem
+from .event_system import EventSystem
+from .asset_manager import AssetManager
+from .content_manager import ContentManager
+from .input import ActionKey, InputModes
 
 class Application:
 
@@ -46,6 +52,19 @@ class Application:
         self.just_released_mouse_buttons: tuple[bool, bool, bool, bool, bool] = (False,) * 5  # type: ignore[assignment]
         self.mouse_position: pygame.Vector2 = pygame.Vector2(0, 0)
 
+        self._action_map: dict[str, list[ActionKey]] = {}
+        self._triggered_actions: list[str] = []
+        
+        self._input_mode_map = {
+            InputModes.MODE_PRESSED: lambda: self.pressed_keys,
+            InputModes.MODE_JUST_PRESSED: lambda: self.just_pressed_keys,
+            InputModes.MODE_JUST_RELEASED: lambda: self.just_released_keys,
+
+            InputModes.MODE_MOUSE_PRESSED: lambda: self.pressed_mouse_buttons,
+            InputModes.MODE_MOUSE_JUST_PRESSED: lambda: self.just_pressed_mouse_buttons,
+            InputModes.MODE_MOUSE_JUST_RELEASED: lambda: self.just_released_mouse_buttons
+        }
+
         self.LMB = 0
         self.MMB = 1
         self.RMB = 2
@@ -54,6 +73,7 @@ class Application:
         self.layer_system = LayerSystem()
         self.event_system = EventSystem()
         self.asset_manager = AssetManager()
+        self.content_manager = ContentManager()
 
         self.camera_offset: pygame.Vector2 = pygame.Vector2()
 
@@ -67,6 +87,18 @@ class Application:
             entity.internal_ready()
             entity.ready()
 
+    def add_entity(self, entity: Entity) -> None:
+        # Add seperate list for entities to add in _prepare_next_frame... (like _entities_to_remove)
+        if entity in self._current_scene:
+            raise ValueError("Entity was already added")
+
+        self._current_scene.append(entity)
+
+        if self._running:
+            entity.setup(self)
+            entity.internal_ready()
+            entity.ready()
+
     def start(self) -> None:
         self._running = True
 
@@ -75,13 +107,14 @@ class Application:
         self.init_scene()
 
         while self._running:
+            self._prepare_next_frame()
+
             self._handle_time()
             self._handle_input()
 
             if not self._running:
                 break
             
-            self._prepare_next_frame()
             self._handle_entities()
 
             self._screen.fill((0, 0, 0))
@@ -106,6 +139,15 @@ class Application:
         for event in self.events:
             if event.type == pygame.QUIT:
                 self.quit_application()
+
+        for action in self._action_map:
+            for key in self._action_map[action]:
+                if self._check_action_key(key):
+                    self._triggered_actions.append(action)
+                    break
+
+        # for action in self._action_map:
+        #     if any(key in for key in self._action_map[action])
 
     def _handle_entities(self) -> None:
         for entity in self._current_scene.copy():
@@ -145,6 +187,8 @@ class Application:
 
         self._entities_to_remove.clear()
 
+        self._triggered_actions.clear()
+
     def remove_entity(self, entity: Entity) -> None:
         if not entity in self._current_scene:
             raise ValueError("Entity not found in scene")
@@ -166,6 +210,48 @@ class Application:
 
     def remove_event(self, event: str) -> None:
         self.event_system.remove_event(event)
+
+    @property
+    def action_map(self) -> dict[str, list[ActionKey]]:
+        # Deepcopy (and not only copy) to prevent list[int] from being modfialable
+        return deepcopy(self._action_map)
+    @action_map.setter
+    def action_map(self, action_map: dict[str, list[ActionKey]]) -> None:
+        # Deepcopy (and not only copy) to prevent list[int] from being modfialable
+        self._action_map = deepcopy(action_map)
+
+    @property
+    def triggered_actions(self) -> list[str]:
+        return self._triggered_actions.copy()
+
+    def add_to_action_map(self, action: str, keys: list[ActionKey]) -> None:
+        if action in self._action_map:
+            raise ValueError("Action was already added")
+
+        self._action_map[action] = keys
+
+    def edit_action_map(self, action: str, keys: list[ActionKey]) -> None:
+        if not action in self._action_map:
+            raise ValueError("Action not found")
+
+        self._action_map[action] = keys
+
+    def remove_from_action_map(self, action: str) -> None:
+        if not action in self._action_map:
+            raise ValueError("Action was not found")
+
+        del self._action_map[action]
+
+    def action_triggered(self, action: str) -> bool:
+        return action in self._triggered_actions
+
+    def _check_action_key(self, action_key: ActionKey) -> bool:
+        if not action_key in self._input_mode_map:
+            pass
+
+        triggered_keys = self._input_mode_map[action_key.mode]()
+        
+        return triggered_keys[action_key.key]
 
 if __name__ == "__main__":
     test_surface = pygame.Surface((100, 100))
