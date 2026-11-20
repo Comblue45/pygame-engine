@@ -1,6 +1,6 @@
 
 import pygame
-from core.entity import Entity
+from engine.core.entity import Entity
 
 pygame.init()
 

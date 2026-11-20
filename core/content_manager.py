@@ -23,7 +23,7 @@ class ContentManager:
         if not content_type in self._content:
             raise ValueError("Content type not found")
 
-        return self._content[content_type]
+        return self._content[content_type].copy()
 
     def load(self, folder: str | Path) -> None:
         folder = Path(folder)

@@ -49,9 +49,13 @@ class Text(GUIWidget):
 
         self.app.trigger_event(self.EVENT_SIZE_CHANGED, None)
 
+        self._update_position_by_aligment()
+
     def _update_surface(self) -> None:
         if self._font is not None:
             self.surface = self._font.render(self._text, False, self._color, self._background_color)
+
+        self._update_position_by_aligment()
 
     @property
     def text(self) -> str:

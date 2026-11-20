@@ -3,8 +3,8 @@ from unittest.mock import MagicMock
 import pygame
 import pytest
 
-from core.application import Application
-from core.entity import Entity
+from engine.core.application import Application
+from engine.core.entity import Entity
 
 
 @pytest.fixture

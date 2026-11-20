@@ -160,7 +160,7 @@ class Application:
             return
 
         for entity in self.layer_system.rendering_iteratable():
-            if entity.surface is not None:
+            if entity.surface is not None and entity.visible:
                 self._screen.blit(
                     entity.surface,
                     entity.screen_position,
@@ -264,7 +264,7 @@ if __name__ == "__main__":
 
     entity = Entity(
                 position=pygame.Vector2(100, 100),
-                surface=test_surface
+                surface=test_surface,
             )
     entity.ready = ready
     entity.update = update

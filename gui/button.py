@@ -11,6 +11,7 @@ class Button(GUIWidget):
         texture: str | None = None,
         color: str | tuple[int, int, int] = "red",
         size: tuple[int, int] = (300, 100),
+        visible_for_pressing: bool = True,
         *args, 
         **kwargs
         ) -> None:
@@ -23,7 +24,8 @@ class Button(GUIWidget):
         self.box = self.get_box_by_surface()
 
         self.text.set_parent(self)
-        self.text.aligment_surface_size = self.surface.get_size()
+
+        self._visible_for_pressing = visible_for_pressing
 
         self._on_ready.append(self._setup_button)
 
@@ -57,7 +59,17 @@ class Button(GUIWidget):
     def _setup_button(self) -> None:
         self._generate_surface()
 
+        self.text.aligment_surface_size = self.surface.get_size()
+        self.box = self.get_box_by_surface()
+
+        self.app.add_entity(self.text)
+
+        print(self.text.position)
+
         self.add_callback(self.text.EVENT_SIZE_CHANGED, self._on_text_size_changed)
+
+        self.app.add_event(self.EVENT_PRESSED)
+        self.app.add_event(self.EVENT_JUST_PRESSED)
 
     def _on_text_size_changed(self) -> None:
         self.text.update_aligment()
@@ -70,8 +82,11 @@ class Button(GUIWidget):
             self.surface = pygame.Surface(self._size)
             self.surface.fill(self._color)
 
+        self.text.aligment_surface_size = self.surface.get_size()
+        self.box = self.get_box_by_surface()
+
     def update(self) -> None:
-        if self.screen_collide_point(self.app.mouse_position):
+        if self.screen_collide_point(self.app.mouse_position) and (self.visible or (not self._visible_for_pressing)):
             if self.app.just_pressed_mouse_buttons[self.app.LMB]:
                 self.app.trigger_event(self.EVENT_JUST_PRESSED, None)
             if self.app.pressed_mouse_buttons[self.app.LMB]:

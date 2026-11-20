@@ -1,5 +1,5 @@
 # Unfinished Features
-# - GUI System (still remaining: Button, OrganizeX, OrganizeY)
+# - GUI System (still remaining: OrganizeX, OrganizeY)
 # - basic sprite animation system
 # - tkinter dialouge wrapper
 # - saving and loading

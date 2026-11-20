@@ -1,8 +1,8 @@
 import pygame
 
-from core.application import Application
-from core.entity import Entity
-from core.camera import Camera
+from engine.core.application import Application
+from engine.core.entity import Entity
+from engine.core.camera import Camera
 
 def main() -> None:
     def player_update() -> None:

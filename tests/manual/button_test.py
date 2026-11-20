@@ -1,8 +1,8 @@
 import pygame
 
-from core.application import Application
-from gui.text import Text
-from gui.button import Button
+from ...core import Application
+from ...gui import Text
+from ...gui import Button
 
 
 WINDOW_SIZE = (800, 600)

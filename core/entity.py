@@ -9,7 +9,7 @@ import pygame
 from .id_manager import IDManager
 
 if TYPE_CHECKING:
-	from core.application import Application
+	from engine.core.application import Application
 
 class Entity:
 
@@ -25,13 +25,15 @@ class Entity:
 			shape_offset: pygame.Vector2 | None = None,
 			entity_type: str = "Entity",
 			event_name: str | None = None,
-			ignore_camera: bool = False
+			ignore_camera: bool = False,
+			visible: bool = True
 		) -> None:
 		self.id = IDManager.get_next_id()
 
 		self.position = position.copy() if position is not None else pygame.Vector2(0,0)
 
 		self.surface = surface
+		self.visible = visible
 
 		self.box = box
 		self.shape_offset = shape_offset.copy() if shape_offset is not None else pygame.Vector2(0,0)
@@ -470,3 +472,23 @@ class Entity:
 
 	def update_box_by_surface(self) -> None:
 		self.box = self.get_box_by_surface()
+
+	def show(self) -> None:
+		self.visible = True
+		for child in self.children:
+			child.show()
+
+	def hide(self) -> None:
+		self.visible = False
+		for child in self.children:
+			child.hide()
+
+	def toogle_visibilty(self) -> None:
+		self.visible = not self.visible
+		for child in self.children:
+			child._set_visbilty_with_hirachy(self.visible)
+
+	def _set_visbilty_with_hirachy(self, visible: bool) -> None:
+		self.visible = visible
+		for child in self.children:
+			child._set_visbilty_with_hirachy(visible)
