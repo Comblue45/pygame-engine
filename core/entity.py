@@ -26,13 +26,16 @@ class Entity:
 			entity_type: str = "Entity",
 			event_name: str | None = None,
 			ignore_camera: bool = False,
-			visible: bool = True
+			visible: bool = True,
+			scale: float = 1.0
 		) -> None:
 		self.id = IDManager.get_next_id()
 
 		self.position = position.copy() if position is not None else pygame.Vector2(0,0)
 
-		self.surface = surface
+		self._surface = surface
+		self._scale = scale
+		self._resize_surface()
 		self.visible = visible
 
 		self.box = box
@@ -102,6 +105,26 @@ class Entity:
 
 		for child in self.children.copy():
 			self.remove_child(child)
+
+	@property
+	def surface(self) -> pygame.Surface | None:
+		return self._surface
+	@surface.setter
+	def surface(self, surface: pygame.Surface) -> None:
+		self._surface = surface
+		self._resize_surface()
+
+	@property
+	def scale(self) -> float:
+		return self._scale
+	@scale.setter
+	def scale(self, scale: float) -> None:
+		self._scale = scale
+		self._resize_surface()
+
+	def _resize_surface(self) -> None:
+		if self._surface:
+			self._surface = pygame.transform.scale_by(self._surface, self.scale)
 
 	@property
 	def world_position(self) -> pygame.Vector2:

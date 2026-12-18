@@ -171,6 +171,7 @@ class Application:
     def _prepare_next_frame(self) -> None:
         if self._next_scene is not None:
             self._current_scene = self._next_scene
+            self._next_scene = None # Changed, look here when you have scene transitions issues
             self.init_scene()
 
         for entity in self._entities_to_remove:
