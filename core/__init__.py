@@ -1,7 +1,7 @@
 from .application import Application
 from .entity import Entity
-from .camera import Camera
-from .content_manager import ContentManager
+from .entities import Camera
+from .services import ContentManager
 from .input import ActionKey, InputModes
 
 __all__ = [

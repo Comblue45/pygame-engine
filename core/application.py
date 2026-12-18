@@ -7,11 +7,7 @@ from dataclasses import dataclass
 import pygame
 
 from .entity import Entity
-from .tag_system import TagSystem
-from .layer_system import LayerSystem
-from .event_system import EventSystem
-from .asset_manager import AssetManager
-from .content_manager import ContentManager
+from .services import TagSystem, LayerSystem, EventSystem, AssetManager, ContentManager
 from .input import ActionKey, InputModes
 
 class Application:

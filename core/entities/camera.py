@@ -1,6 +1,6 @@
 from pygame import Vector2
 
-from .entity import Entity
+from ..entity import Entity
 
 class Camera(Entity):
 

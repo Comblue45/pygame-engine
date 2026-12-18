@@ -1,6 +1,6 @@
 from typing import Any
 
-from .entity import Entity
+from ..entity import Entity
 
 class EventSystem:
 

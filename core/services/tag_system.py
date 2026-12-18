@@ -1,4 +1,4 @@
-from .entity import Entity
+from ..entity import Entity
 
 class TagSystem:
     def __init__(self) -> None:
