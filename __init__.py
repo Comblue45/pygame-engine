@@ -1,4 +1,4 @@
-from .core import Entity, Application, Camera, ContentManager, ActionKey, InputModes
+from .core import Entity, Application, Camera, ContentManager, ActionKey, InputModes, Content
 from .gui import Text, Button
 
 __all__ = [
@@ -9,5 +9,6 @@ __all__ = [
     "Text",
     "Button",
     "ActionKey",
-    "InputModes"
+    "InputModes",
+    "Content"
 ]

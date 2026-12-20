@@ -2,28 +2,40 @@ import importlib.util
 from pathlib import Path
 from typing import Any
 
+from .content import Content
+
 class ContentManager:
 
     def __init__(self) -> None:
-        self._content: dict[str, list[Any]] = {}
+        self._content: dict[str, dict[str, type[Content]]] = {}
 
     def add_type(self, content_type: str) -> None:
         if content_type in self._content:
             raise ValueError("Content type already added")
         
-        self._content[content_type] = []
+        self._content[content_type] = {}
 
-    def register(self, content_type: str, content: Any) -> None:
+    def register(self, content_type: str, content: type[Content]) -> None:
         if not content_type in self._content:
             self.add_type(content_type)
+        if content.name in self._content[content_type]:
+            raise ValueError(f"Content {content.name} already added")
         
-        self._content[content_type].append(content)
+        self._content[content_type][content.name] = content
 
-    def get_by_type(self, content_type: str) -> list[Any]:
+    def get_by_type(self, content_type: str) -> dict[str, type[Content]]:
         if not content_type in self._content:
             raise ValueError("Content type not found")
 
         return self._content[content_type].copy()
+
+    def get_by_type_and_name(self, content_type: str, name: str) -> type[Content]:
+        if not content_type in self._content:
+            raise ValueError("Content type not found")
+        if not name in self._content[content_type]:
+             raise ValueError("Content name not found")
+
+        return self._content[content_type][name]
 
     def load(self, folder: str | Path) -> None:
         folder = Path(folder)
