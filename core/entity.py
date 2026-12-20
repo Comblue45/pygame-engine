@@ -4,6 +4,8 @@ from typing import TYPE_CHECKING
 
 from collections.abc import Callable
 
+import math
+
 import pygame
 
 from .id_manager import IDManager
@@ -33,7 +35,8 @@ class Entity:
 
 		self.position = position.copy() if position is not None else pygame.Vector2(0,0)
 
-		self._surface = surface
+		self._original_surface = surface
+		self._surface = None # Gets set by _resize_surface
 		self._scale = scale
 		self._resize_surface()
 		self.visible = visible
@@ -111,7 +114,7 @@ class Entity:
 		return self._surface
 	@surface.setter
 	def surface(self, surface: pygame.Surface) -> None:
-		self._surface = surface
+		self._original_surface = surface.copy() if surface is not None else surface
 		self._resize_surface()
 
 	@property
@@ -123,8 +126,8 @@ class Entity:
 		self._resize_surface()
 
 	def _resize_surface(self) -> None:
-		if self._surface:
-			self._surface = pygame.transform.scale_by(self._surface, self.scale)
+		if self._original_surface is not None:
+			self._surface = pygame.transform.scale_by(self._original_surface, self.scale)
 
 	@property
 	def world_position(self) -> pygame.Vector2:
